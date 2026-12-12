@@ -81,3 +81,28 @@ jobs:
             exit 1
           fi
           echo "All scripts are ASCII-only (grep exit 1 = no match)."
+
+  consistency:
+    name: Repo consistency (mixins, lang keys, version)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # One script is the source of truth for all three gates, so CI and a
+      # developer running `powershell -File .build-tools/check-consistency.ps1`
+      # on Windows cannot drift apart:
+      #   A. coreprotect.mixins.json entries (mixins + client + server) equal the
+      #      mixin .java sources of the same tree, and every entry has a class.
+      #   B. the five lang JSON files of each maintained tree share the en_us key
+      #      set, every value is non-empty, and the key count never drops below
+      #      139 keys (a regression floor, not a target).
+      #   C. CoreProtectFabric.MOD_VERSION == gradle.properties mod_version ==
+      #      the version the root README lists for that tree.
+      # PowerShell 7 is preinstalled on ubuntu-latest. The script runs all three
+      # checks to completion, prints a per-check summary (`A mixins: PASS` /
+      # `...: FAIL`) plus every failure detail, and exits 1 when at least one
+      # check failed (exit 0 only when all three pass), which fails this job.
+      - name: Check mixin entries, lang key sets and version anchors
+        run: |
+          pwsh -NoProfile -File .build-tools/check-consistency.ps1

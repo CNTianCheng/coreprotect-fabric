@@ -4,6 +4,8 @@
 
 **CoreProtect Fabric** 是一款以 Bukkit/Spigot 生态久负盛名的 **CoreProtect** 插件为蓝本独立实现的 Fabric 服务器模组，把"记录一切、可查可回滚"的服务器治理能力带给 Fabric 生态。本仓库提供 **Minecraft 1.21 至 26.2 共 16 个游戏版本**的专用构建：方块/容器/实体/聊天/命令/会话全量记录，回滚（Rollback）、恢复（Restore）、查询（Lookup）、检查模式（Inspect）与多语言切换开箱即用。
 
+> 📚 完整文档（命令手册 / 运维剧本 / 排障 / 性能 / 兼容性）见 [docs/README.md](./docs/README.md)。
+
 > 本模组是受 [CoreProtect](https://github.com/PlayPro/CoreProtect) 启发的**独立实现**（非移植、非官方作品），功能与命令风格向其看齐，数据表结构尽量贴近，熟悉 CoreProtect 的服主可快速上手。
 
 ## 设计目标

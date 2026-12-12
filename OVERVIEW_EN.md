@@ -4,6 +4,8 @@
 
 **CoreProtect Fabric** is a Fabric server mod independently implemented with the renowned Bukkit/Spigot plugin **CoreProtect** as its blueprint, bringing "log everything, query and roll back anything" server governance to the Fabric ecosystem. This repository ships dedicated builds for **16 Minecraft versions, from 1.21 through 26.2**: full logging of blocks, containers, entities, chat, commands, and sessions, plus rollback, restore, lookup, inspection mode, and multi-language support — all working out of the box.
 
+> 📚 Full documentation (command reference, runbooks, troubleshooting, performance, compatibility) lives in [docs/README.md](./docs/README.md).
+
 > This mod is an **independent implementation** inspired by [CoreProtect](https://github.com/PlayPro/CoreProtect) — not a port and not an official work. Its features and command style follow CoreProtect closely, and the database schema stays close to the original, so server owners already familiar with CoreProtect can pick it up immediately.
 
 ## Design Goals

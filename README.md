@@ -2,7 +2,7 @@
 
 以 Bukkit/Spigot 生态久负盛名的 [CoreProtect](https://github.com/PlayPro/CoreProtect) 插件为蓝本，仓库地址 [github.com/CNTianCheng/coreprotect-fabric](https://github.com/CNTianCheng/coreprotect-fabric)，为 **Fabric 服务器**独立实现（非移植、非官方作品）的方块级操作记录与回滚模组：记录一切、可查可回滚。覆盖 **Minecraft 1.21 至 26.2 共 16 个游戏版本**。
 
-[English overview](./OVERVIEW_EN.md) · [中文总览](./OVERVIEW.md) · [MIT License](./LICENSE)
+[English overview](./OVERVIEW_EN.md) · [中文总览](./OVERVIEW.md) · [文档 / Docs](./docs/README.md) · [MIT License](./LICENSE)
 
 ## ✨ 功能
 
@@ -56,6 +56,7 @@ cd coreprotect-fabric-1.21
 - [行为准则 CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) —— Contributor Covenant 2.1（中英）
 - [安全策略 SECURITY.md](./SECURITY.md) —— 漏洞请通过 **Security → Report a vulnerability** 私密提交，勿开公开 Issue
 - [更新日志 CHANGELOG.md](./CHANGELOG.md) —— 各版本改动摘要
+- [文档包 docs/](./docs/README.md) —— 命令手册、运维剧本、排障、性能与兼容性对照（中文为主）
 
 ## 📄 开源许可
 

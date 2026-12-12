@@ -728,6 +728,7 @@ Java（`src/main/java/net/coreprotect/fabric/`）：
 - 关机前的两个移植子代理（`c031d154`/`06cc6b15`）工作**作废**并已重新派发：`aab5a855-c611-4455-971e-3daeba9ad0dc`（1.21，重查 16 个半途文件 + 补 8 个新 mixin）与 `242e9ab3-ecd9-4c12-bf6e-03ef25751c14`（26.1.2，从零移植 37 项）。两者均已收尾并编译通过。
 - **移植缺口（已补齐）**：1.21 首次编译 2 类错误（`isPosLoaded`→`isChunkLoaded` 9 处、`getSpawnPoint()`→`world.getSpawnPos()`）、26.1.2 首次编译 14 个错误（`source.level()`→`getLevel()`、`.add(`→`.offset(`、`piston.PistonBaseBlock`、`hasWorld`、缺 `import HolderLookup`、`BlockState.isOf(Block)`→`getBlock() ==`、`getEntities` 歧义、`ResourceKey.create`）全部由我逐条修复。
 - **三树构建（2026-11-15 14:13，含 R-9.2/R-9.3）**：`1.21.11` = 14,578,811 B、`1.21` = 14,581,083 B、`26.1.2` = 14,579,035 B，三份 `fabric.mod.json` 的 `version` 均 `1.9.4`；1.21 必须联网（`--offline` 会因 fabric-loom 不在缓存而失败）。
+  - **【更正 2026-12-12，t5 审校 F10】** 上面这三个是**中间构建**的数字。随后 14:26/14:31/14:36 的最终重建（= v1.9.4 实际发布资产 = §10.2/§10.4 所用 jar）为 **`1.21.11` = 14,579,149 B、`1.21` = 14,581,465 B、`26.1.2` = 14,579,373 B**（同一行下面「回归结果」里已有）。引用 jar 体积一律用后一组，本节旧值仅作历史。
 - 语言文件：三份构建各自 5 个 JSON，**各 133 键**，`ConvertFrom-Json` 全通过；`src` 内无 `TEMP-REPRO`/`TEMP-PROBE`/`FIXME`/`System.out` 残留（探针插桩已删除并核对 0 处）。
 - 发布材料已就绪：`CHANGELOG.md` 中英 v1.9.4 两节（英文标题 `:10`、中文标题 `:338`，含新增的「Self-test and display / 自检命令与显示」分组）、`.build-tools/release-v194-template.md` 与三份 `release-v194-<mc>.md`、`.build-tools/modrinth/changelog-1.9.4.md`、`.build-tools/make-notes-194.ps1`（纯 ASCII）、`modrinth/project.json` 的 `changelog_file` 已指向 `changelog-1.9.4.md`。
 - 版本号：`bump-version.ps1 -From 1.9.3 -To 1.9.4` 已跑（三树 `MOD_VERSION`、`gradle.properties`、三树与根目录 README/OVERVIEW/OVERVIEW_EN、`modrinth/versions.json`）。
@@ -742,3 +743,137 @@ Java（`src/main/java/net/coreprotect/fabric/`）：
 - **Modrinth**（`publish.ps1 -DumpPayload` → `probe6.ps1 -YesICreateAVersion`，避开已知 `POST /version` 405）：`NLD23jV8`（1.21）、`yGCVzGUY`（1.21.11）、`a2iQopoG`（26.1.2），全部 `version_number=1.9.4`、`status=listed`、`loaders=fabric`、`game_versions` 与各自构建一致；**已用 SHA-512 与本地 jar 逐字节比对一致**（三份 `match=True`）。图标 `-SetIcon` 未传、`make-icon.ps1` 未跑，项目描述/正文/分类均未被修改。
 - **页面自查**：三个 GitHub release 标签页与资产下载 URL 均 HTTP 200，`v1.9.4` 页面正文双语完整、资产 sha256 与 preflight 相同；Modrinth 公开页仍显示 `Project not found`（`og:image=…/not-found.png`）——即 9.3 记录的**项目级审核队列**（`queued=2026-09-05`）尚未放行，版本本身已 `listed` 且文件可下载，属站点侧状态，无需重复上传或重复提交审核。
 - 遗留观察：`O-9.1`（控制台/RCON 回档不写 undo，v1.9.3 固有）仍按原样保留，等用户决定是否修；`#fire` 在无玩家服务器上无法用 `/co debug natural` 验证属环境限制。
+---
+
+## 10. 第三轮：文档包 + 质量门 + 体积提案（v1.9.4 之后）
+
+### 10.1 本轮范围与决策输入（2026-12-12）
+
+- User asked (m05857)：`/agent-teams 你觉得还有什么地方需要更新添加的？可以向我提问`。
+- 主代理勘察结论（实测）：仓库**没有 `docs/` 目录**；`coreprotect-fabric-1.21.11` **没有 `src/test`**，`build.gradle` 里 `junit|testImplementation|useJUnit` 命中 0 行；`.github/workflows/build.yml` 只有 matrix `./gradlew build` + 独立 `scripts-ascii` job，**没有 test job、没有一致性断言**；命令过滤器只有 `u: t: a: r: b: e: p:`（`command/ParamParser.java` 行 89-114），**没有 `w:` 维度过滤**（`database/Criteria.java:50` 的 `public String world;` 字段存在但只用于半径过滤）；根目录 `apikey.txt`、`github-recovery-codes.txt` **未被 git 跟踪、无历史**且已在 `.gitignore`（第 54-56 行），`token.txt` 在第 60 行。
+- 用户选择（ask_user_question 结果）：**scope = A 文档包 + B 质量门**；delivery = **先提交到 main，暂不发版**；补充提问：`感觉储存文件还是有点大了，还有什么办法改进吗？`
+- 团队：`coreprotect-docs-and-gates`（staged → Web 审批通过）。任务 t1 docs（docs-writer）、t2 tests（test-engineer）、t3 ci（ci-guardian，依赖 t2）、t4 storage（storage-analyst）、t5 review（reviewer，依赖 t1-t4）。收尾口径：只提交 main、不跑 `release.ps1`、不动 Modrinth。
+
+### 10.2 jar 体积实测（2026-12-12 23:10，`coreprotect-fabric-1.21.11-1.9.4.jar`）
+
+- 总体积 **14,579,149 B**，共 119 entries：
+  - `META-INF/jars/sqlite-jdbc-3.50.2.0.jar` = **14,346,392 B（98.42%）**
+  - 模组自身 `net/**` = 544,554 B（最大单类 `database/DatabaseManager.class` 98,206 B）
+  - `assets/**`（含 5 个语言文件）= 56,505 B
+- 内嵌 sqlite-jdbc：215 entries，解压共 **26,107,396 B**，其中 `org/sqlite/native/**` 约 24.2 MB —— **24 个平台的 native**（这正是 jar 大的唯一原因）。**【更正 2026-12-12，t5 审校 F10】** 此处原写「22 个平台」是我当时的口算错误，`storage-analyst` 逐条核过 jar 内条目：**实为 24 个目录**，合计 **25,591,680 B 未压缩 / 14,093,189 B 压缩**，见 §10.4；下面的逐平台表才是准的。
+
+| native 路径 | 解压大小 (B) |
+|---|---|
+| `Linux-Android/x86` | 1,344,332 |
+| `Linux/ppc64` | 1,264,144 |
+| `Mac/x86_64` | 1,259,308 |
+| `Linux-Android/x86_64` | 1,229,864 |
+| `Linux-Android/aarch64` | 1,195,808 |
+| `FreeBSD/aarch64` | 1,192,440 |
+| `Linux-Android/arm` | 1,158,604 |
+| `Mac/aarch64` | 1,107,712 |
+| `Windows/aarch64` | 1,099,776 |
+| `Linux/aarch64` | 1,088,240 |
+| `Linux-Musl/aarch64` | 1,087,992 |
+| `Linux-Musl/x86_64` | 1,079,200 |
+| `Linux/x86_64` | 1,072,480 |
+| `Linux-Musl/x86` | 1,063,032 |
+| `FreeBSD/x86_64` | 1,059,360 |
+| `Windows/x86_64` | 992,768 |
+| `Linux/arm` | 969,168 |
+| `Linux/armv6` | 960,996 |
+| `Linux/x86` | 957,128 |
+| `Linux/armv7` | 956,896 |
+| `FreeBSD/x86` | 952,688 |
+| `Windows/x86` | 929,280 |
+| `Windows/armv7` | 810,496 |
+| `Linux/riscv64` | 759,968 |
+
+- 三档预估（精确值由 `t4` 的剥离实验实测）：保 6 个平台（`Windows/x86_64`+`Mac/x86_64`+`Mac/aarch64`+`Linux/x86_64`+`Linux/aarch64`+`Linux-Musl/x86_64`，合计 6,599,708 B）→ 成品约 4 MB；保 4 个（去掉两个 aarch64 之外的 ARM 与 musl，合计 4,432,268 B）→ 约 2.8 MB；保 8 个（再加 `Windows/aarch64`+`Linux-Musl/aarch64`）→ 约 5.2 MB。
+- 风险（必须写进发布说明）：sqlite-jdbc 用 `OSInfo` 选 native，缺失平台是 `UnsatisfiedLinkError`，模组直接起不来；Fabric Loader 无按平台分类机制，只能打包剪裁或运行时下载（离线服务器不可接受）。建议默认瘦身 + release 额外附 all-platforms 完整 jar + 启动时捕获异常并打印指向完整包的提示。
+
+### 10.3 t1（docs/）交付与两处「任务描述 vs 代码」勘误（2026-12-12 23:22）
+
+- `docs-writer` 完成 t1：`docs/README.md`、`commands.md`、`operations.md`、`troubleshooting.md`、`performance.md`、`compatibility.md`、`storage-and-size.md`（占位，正文由 storage-analyst 覆盖）+ 根 `AGENTS.md`；README.md 两处入口（L5 导航、L59 贡献列表），OVERVIEW.md / OVERVIEW_EN.md 各一行 📚。未改任何 `.java` / `build.gradle`。
+- **我写的 t1 描述里有两处与 v1.9.4 代码不符，成员按代码纠正（已由我复核确认）**：
+  1. **不存在 `/co debug stopwatch`**：`CoCommand.java:92-94` 只有 `literal("debug").requires(node(Permissions.NODE_DEBUG)).then(literal("natural").executes(...))`。我在 §9.7 给 MSPT 的「最小测法」里写的 `/debug stopwatch` 是 vanilla 调试命令思路，不是本模组的命令。
+  2. **`/co purge` 在 v1.9.4 之后接受 `u:/t:/a:/r:/b:/e:`**：`CoCommand.java:114-122` `PURGE_KEYS = List.of("u:", "t:", "a:", "r:", "b:", "e:")`，`p:` 可解析但对 purge 无效。这是 v1.9.4 修掉的 L4-01 的结果（v1.9.3 及以前只消费 `t:`）；我按修复前的印象写任务描述，属记忆过期。
+- 复核抽查（我亲自做的）：`docs/README.md` 的版本矩阵与三树 JDK 行、`commands.md:158-176` 的 purge 语法与 L4-01 说明、`commands.md:213` 的「没有 stopwatch 子命令」、`commands.md:303` 的键集合常量说明，均与代码一致。
+- 教训（写进下一轮）：**给成员写任务描述时，凡涉及命令/过滤器/配置项的具体清单，必须当场 grep 一遍再写**；不要用上一轮修复前的记忆。
+
+### 10.4 体积实测：jar 与数据库（2026-12-12 23:12，`docs/storage-and-size.md` 为正文）
+
+> 口径说明：本节数字均出自 `docs/storage-and-size.md` 的实测脚本（`.dsh-scratch/size-jar/`：`strip-experiment.ps1`、`DbStats.java`、`Dbtool.java`、`WalTest.java`）。我（captain）独立复核了 keep6 成品：外层 119 条目、嵌套 `sqlite-jdbc-3.50.2.0.jar` = 3,799,648 B、内含且仅含 6 个平台（`Linux/aarch64`、`Linux/x86_64`、`Linux-Musl/x86_64`、`Mac/aarch64`、`Mac/x86_64`、`Windows/x86_64`）、成品 4,048,068 B。
+
+**A. jar（三树同为 14.58 MB 量级，其中 98.15% 是驱动）**
+- 三树成品：1.21 = 14,581,465 B、1.21.11 = 14,579,149 B、26.1.2 = 14,579,373 B；各自嵌套**同一个** `sqlite-jdbc-3.50.2.0.jar`（14,346,392 B），模组自身 `net/coreprotect/**` 仅 **228,433 B（1.57%）**。
+- 驱动内实际是 **24 个平台**（不是我先前口算的 22 个；`org/sqlite/native/` 下 24 个目录、48 个条目含目录条目），合计 **25,591,680 B 未压缩 / 14,093,189 B 压缩**。
+- 离线剥离实验（真实重打包，不是估算）：**keep4 = 2,890,031 B（−80.18%）**、**keep6 = 4,048,068 B（−72.23%）**、**keep8 = 5,193,129 B（−64.38%）**；`STORE` 对照比 DEFLATE 各**大** 19–22 KB，外层二次压缩只再省 0.26% ⇒ 保持默认 DEFLATE。
+- **缺 native 的真实后果（实测）**：驱动类能加载（`org.sqlite.JDBC` 注册成功），首次 `getConnection` 抛 `NativeLibraryNotFoundException` / `UnsatisfiedLinkError`；而模组在 `database/DatabaseManager.java:327-335` 打的是「检查路径/权限/磁盘空间」并 `scheduleOpenRetry(3)` ⇒ **服务器照常启动、记录功能静默失效**。这是瘦身方案必须同时修的一处（否则用户只会看到误导日志）。
+- 建议（本轮不实施）：默认 keep6 + 同版本额外发 `-all-platforms` 完整包 + 把该异常翻译成带 `os.name/os.arch` 的明确日志并指向 releases。Gradle 实现要点 7 条已写在 §A6（挂 `remapJar` 之后、`java.util.zip` 手写重写、按目录前缀白名单、平台矩阵做 property、保持 DEFLATE、临时文件原子替换、成品体积断言）。
+
+**B. 数据库（30 万行参考库 26,234,880 B）**
+- 空库 167,936 B = 41 页 × 4096 B，其中**索引 22 页 / 90,112 B = 53.7%**；30 万行库：表 50.7% / 索引 49.1%。
+- **改索引：不划算**。安全可得仅 **−3.70%（970,752 B，删 4 个小表的 pos 索引）**；删 `idx_block_pos` 省 19.76%、删 `idx_block_time` 省 17.44%，但会毁掉位置/时间查询；加 user 索引反而 +23.5%；`idx_block_old/new`、`*_data` 是迁移期专用，稳态库存在为 0 代价。**结论：不做。**
+- **压缩 nbt：有效但要动 schema**。SNBT → gzip 实测 **−57.4%**（该表 13,860,864 → 5,906,432 B）。**结论：v2 做**（需改 codec、提 `user_version`、迁移旧行）。
+- **保留期：最有效的杠杆**。删 7 天外数据后**文件一字节不变**（freelist 2,708 页）；`incremental_vacuum(2000)` ×2 只回 2 页 = 8 KiB（只会回收尾部页）；`VACUUM` 后 **26,234,880 → 13,438,976 B（−48.8%）**。**结论：做** —— 文档先行 + 清理改每日一次 + 按 freelist 阈值条件 `VACUUM`（需 2× 磁盘临时空间）。
+- **WAL**：5 万行单事务产生 3,613,272 B WAL，`PASSIVE` checkpoint 不缩文件；只有 `journal_size_limit` + `TRUNCATE` 才归零 ⇒ 建议显式 `PRAGMA journal_size_limit=67108864`（64 MiB 上限）。
+- 消息长度：`co_command`/`co_chat` 的 `message` 基本 1:1 计入体积（+5.15%），压缩收益小。
+- 需要真实库样本才能定论的部分已列在 §D（大服真实行宽、`co_container` 行占比、长期 freelist 分布）。
+
+### 10.5 质量门 B：旗舰树 junit5 单测（2026-12-12 23:26）
+
+- 交付（`test-engineer`，仅 `coreprotect-fabric-1.21.11`）：`build.gradle` +33 行（`junit-bom 5.11.4` + jupiter + platform-launcher + `net.fabricmc:fabric-loader-junit 0.19.3`，test source set 继承 main 的 MC classpath，`useJUnitPlatform()` + headless）；新建 `src/test/java/net/coreprotect/fabric/{command/ParamParserTest, database/CriteriaTest, database/DatabaseManagerTest, i18n/TranslatorTest, util/ItemStackCodecTest, util/TimeUtilTest, util/BlockStateUtilTest, testsupport/TestSupport}.java`（8 文件约 1512 行，75 个 `@Test`）。`src/main` 零改动。
+- **我（captain）独立复核**：`gradle -p coreprotect-fabric-1.21.11 test --rerun-tasks --no-daemon --console=plain --offline`（jdk-21.0.12.1+1 + Gradle 9.7.1）→ `> Task :test` 实际执行、`BUILD SUCCESSFUL in 24s`、`suites=7 tests=75 failures=0 skipped=0`。不是拿 UP-TO-DATE 的旧报告充数（首次 `test` 是 UP-TO-DATE，故用 `--rerun-tasks` 强制重跑）。
+- 成员自证测试有效性（mutation，均已回滚）：①去掉 `likeEscape` 的 `%`/`_`/`\` 转义 → 3 个 `DatabaseManagerTest` 失败；②`ParamParser` 的 `seconds <= 0` 改成 `< 0` → 「`t:0`/`t:`/`t:abc` 被拒」测试失败；合并后 4 failed / BUILD FAILED。⇒ 测试能拦住真实回退。
+- 套件分布：`ParamParserTest` 16、`DatabaseManagerTest` 16、`BlockStateUtilTest` 12（含一次注册表 bootstrap，6.2 s）、`TranslatorTest` 10、`ItemStackCodecTest` 9、`TimeUtilTest` 8、`CriteriaTest` 4。
+- 两条踩坑（已写进 `AGENTS.md` §7）：①裸 junit bootstrap 会 `IllegalAccessError`——映射后 `RegistryEntry$Reference.setRegistryKey(RegistryKey)` 是包级私有，vanilla 靠 Fabric API 的 access widener 才开放，必须用 `fabric-loader-junit` 跑在 Knot 里；②dev 环境没有 `/version.json`，必须先 `SharedConstants.createGameVersion()`；`SignBlockEntity.setText` 在无 world 时 NPE（`updateListeners`），测试改为直接写 `frontText`/`backText`。
+- 环境事实：`gradle --offline test` 与 `gradle --offline build` 都绿（不需联网、headless）；CI 的 `./gradlew build` 会连带执行这 75 个测试（`build` → `check` → `test`），**首次 ubuntu CI 需要盯一次是否与 Windows 行为一致**。
+- 附带发现：`coreprotect-fabric-1.21.11/build/libs/` 里还躺着 `coreprotect-fabric-1.21.11-1.8.1.jar`（14,255,185 B，内含 `sqlite-jdbc-3.46.1.0`）——旧产物，与 `mod_version=1.9.4` / `build.gradle` 的 `3.50.2.0` 不一致。**今后引用 jar 体积必须先确认 jar 的版本与嵌套驱动版本**，别拿旧文件量；§10.4 用的是 1.9.4 成品，无此问题。
+
+### 10.6 质量门 C：一致性断言（2026-12-12 23:32）
+
+- 交付（`ci-guardian`）：`.github/workflows/build.yml` 新增 job `consistency`（ubuntu-latest，`pwsh -NoProfile -File .build-tools/check-consistency.ps1`）；新建 `.build-tools/check-consistency.ps1`（487 行，纯 ASCII）。CI 与本地跑**同一个脚本**，避免两处逻辑漂移。CI jobs 现在是 `build` / `scripts-ascii` / `consistency`。
+- 三条门：**A mixins**（`coreprotect.mixins.json` 的 mixins+client+server 条目数 = 该树 `mixin/*.java` 文件数，每条目必须有类，另有「源码存在但未列入」与「重复条目」断言）；**B lang**（每树 5 个语言文件键集合 = `en_us.json`，139 键下限，另加跨树键集一致）；**C version**（每树 `MOD_VERSION` = `gradle.properties` 的 `mod_version` = 根 README 版本矩阵里该树那一格，另加三树同版本、以及 README 标题若带 `x.y.z` 也必须一致）。
+- **口径偏差（成员主动上报，我确认合理）**：任务原话是「根 README 标题里的版本号」，但 `README.md:1` 实际是 `# CoreProtect Fabric`，**不带版本号**。若照字面实现，C 门会永久空转或永久 FAIL。实现改为锚定 `README.md` 的「📦 版本矩阵」表行：取链接到 `` `coreprotect-fabric-<tree>/` `` 的那一格**前一格**作为版本（这样 26.1.2 行首格 Minecraft 版本 `26.1.2` 不会被误取），当前 PASS 行是 `README.md:25/28/30`；标题分支走 `NOTE`。**今后若有人改矩阵格式，必须回跑该脚本。**
+- **我（captain）独立复核**：对当前仓库运行 → `exit=0`，`Consistency OK: 3/3 checks passed.`；A 三树各 `23 entries = 23 sources`；B 三树各 5 文件 / 139 键 / 跨树一致；C 三树 `MOD_VERSION "1.9.4" = mod_version "1.9.4" = README.md:25|28|30 "1.9.4"`，且 `PASS all 3 trees share version "1.9.4"`。
+- **我另外做的 6 次破坏实验**（不采信成员自证）：在 `.dsh-scratch/cfx` 搭**独立夹具**（只复制三棵树的 `gradle.properties`、`CoreProtectFabric.java`、`coreprotect.mixins.json`、`mixin/*.java`、5 个 lang JSON + 根 `README.md` + 脚本本身，**不动真实仓库**），然后逐项破坏：①删 1.21 mixins.json 一个条目 → `A mixins` FAIL「entry "DELETED" has no source file」；②删 26.1.2 一个 `mixin/*.java` → `A mixins` FAIL「entry "AbstractBlockStateRandomTickMixin" has no source file」；③删 26.1.2 `zh_cn.json` 大部分键 → `B lang` FAIL（低于 139 下限）；④只给 1.21 `ja_jp.json` 加一个键 → `B lang` FAIL「1 key(s) absent from en_us.json: coreprotect.selftest.extra」；⑤只改 1.21.11 `gradle.properties` → `C version` FAIL「MOD_VERSION is "1.9.4" but mod_version is "9.9.9"」；⑥用 JSON round-trip 从 1.21.11 `ja_jp.json` 精确删掉 `coreprotect.action.dropped` → `B lang` 同时报「138 keys below floor」「misses 1 key(s) present in en_us.json」「misses 1 key(s) that coreprotect-fabric-1.21 has」三条。基线两次（未破坏 + 全部还原后）都是 `GREEN`。夹具用完已删除，`git status` 复原。
+- `check-ascii.ps1` → `OK: every .ps1 under .build-tools is pure ASCII (60 files).`（新增该脚本后）。
+- 文档链接核对（我跑的正则扫描，覆盖 `docs/*.md` + `AGENTS.md` + 根三份 README/OVERVIEW）：**62 条相对链接，缺失 0**。
+- 旗舰树 `gradle build --offline`（含 `:test`）`BUILD SUCCESSFUL in 8s` ⇒ 加测试与 CI 文件不破坏 mod 构建。
+- 未验证项（记录在案）：脚本只在 **Windows PowerShell 5.1** 实跑过；CI 用 **pwsh 7**（ubuntu），首次跑需要盯一次。脚本只用 `Split-Path`/`Join-Path`/`[System.IO.File]`/`ConvertFrom-Json`/`Get-ChildItem` 这些跨平台 cmdlet，理论上无 Windows 专有依赖，但**没有在 PS7 上实测**（本机未装 pwsh）。
+### 10.7 t5 审校结果与处置（2026-12-12 23:42）
+
+`reviewer` 以 `verdict=needs_revision` 结束 t5（task failed，11 条结构化 findings）：**无 blocker/high，4 medium + 7 low**。结论是「不能以现状提交 main」。
+
+| # | 级别 | 位置 | 问题 | 处置 |
+| --- | --- | --- | --- | --- |
+| F1 | medium | `docs/performance.md:116` | jar 体积写 14,578,811/14,581,083/14,579,035（引 `AUDIT-NOTES:730`，那个数是 14:13 的**中间构建**），与实测 14,581,465/14,579,149/14,579,373 矛盾；`≈13.9 MiB / 14.6 MB` 是同值双单位 | t6 修 |
+| F2 | medium | `docs/performance.md:124`、`:131` | 容量公式用「150 B/行（v3 经验值）」无出处，与同页 `:41` 的 61.2 B/行、`storage-and-size.md:279` 的 65.4 B/行矛盾，60 GB 例子被放大 ~2.3× | t6 修 |
+| F3 | medium | `docs/storage-and-size.md:38` | 「98.15%（14,309,044 / 14,556,451）」实际是 98.30%；98.15% 对应 14,309,044/14,579,149，分母错 | t6 修 |
+| F4 | medium | `docs/storage-and-size.md:181`、`:456` | keep6 只写「覆盖绝大多数」，未列**被剔除的 18 个平台** | t6 修 |
+| F5 | low | `docs/performance.md:28` | fsync 算式量纲错（4 次/秒下 10 万行不是 0.83 s） | t6 修 |
+| F6 | low | `docs/troubleshooting.md:76` | 引 `RollbackManager:253-256`，真正的 skipped 计数与输出在 `:569-573` | t6 修 |
+| F7 | low | `docs/troubleshooting.md:88` | 用 `:71-72`/`:1370` 证「按 UUID 保存 undo」，实际是文件常量与路径解析 | t6 修 |
+| F8 | medium | `.build-tools/check-consistency.ps1` | 键集门**不拦空字符串值**（删键 exit 1、值置空 exit 0） | t7 修 |
+| F9 | low | `.github/workflows/build.yml:101` | 注释称「首个失败即退出」，脚本实际聚合后报 `N/3` | t7 修 |
+| F10 | low | `AUDIT-NOTES.md:730`、`:763` | 陈旧数字：22 平台（实为 24）+ 中间构建 jar 体积 | **我已改**（见下） |
+| F11 | low | `publishUndo(operator==null)`、`applyRadius(radius_needs_player)` | 两处文档化行为没有单测 | **记录，不补单测**（见下） |
+
+**F10（我已直接改）**：在 `:730` 的三树构建行下补「【更正 2026-12-12，t5 审校 F10】」，指明那三个是中间构建、最终发布资产是 14,579,149 / 14,581,465 / 14,579,373 B；把 `:763` 的「22 个平台的 native」改成 **24 个**并注明来源于 `storage-analyst` 的逐条核对（25,591,680 B 未压缩 / 14,093,189 B 压缩，见 §10.4）。
+
+**F11（决定不补单测，理由与替代证据）**：
+- `rollback/RollbackManager.java:589-590`（`coreprotect-fabric-1.21` 树；旗舰树同代码在 `:583-584`）的 `if (job.undo || job.operator == null) return;`，加上撤销记录只以操作者 UUID 为键（`Map<UUID, LastOperation> lastOperations` 在 1.21 树 `:116`；取 uuid 在 `:430`/`:467`，写入在 `:591`），决定了「控制台/RCON/命令方块的回档不写 undo」。要单测它得构造 `RollbackManager.Job`（私有内部类）并驱动一次真实回档计划，测试成本远大于价值。**替代证据（人工观察，不是自动断言）**：`.build-tools/test-full.ps1:90`、`:99`、`:103` 会在控制台打三次 `co undo`；但脚本**不比对任何命令输出**——`$cmds`（`:65-128`）每条只有 `c`（命令原文）与 `d`（等待毫秒），唯一的自动判断是 `:148` 的 `MIXIN_FAILURES` 与 `:149` 的 `CORE_ENABLED`（`:150-151` 只把前 12 条 ERROR/WARN 打印出来）。所以「三次 `co undo` 都回 `There is nothing to undo.`」是每轮回归时**人工**在日志里确认的观察结果，不是脚本断言的；若以后要变成自动断言，可在读取 payload 处加 `$r.payload -match 'There is nothing to undo'` 并在失败时置非零退出（本轮未做，属已知的验收口径边界）。
+- `command/CoCommand.java:492-502` 的 `applyRadius` 在 `source.getPlayer() == null` 时报 `coreprotect.error.radius_needs_player`。它是私有静态方法、入参是 `ServerCommandSource`（要真服务器/世界才能构造），用反射硬造 source 只会测到「方法被调用」而不是「用户看到的行为」。**替代证据**：`.build-tools/test-full.ps1:88`、`:97` 原本写的是 `co rollback t:5m r:80`，正因为控制台没有玩家位置会被 C14 拒绝，才改成 `co rollback t:5m`（v1.9.4 修复轮记录在 §9.8.2），这本身就是该行为的 e2e 证据。
+- 结论：这两条**有行为覆盖、无单元覆盖**，属可接受的测试边界；如果以后要补，优先补「能直接构造输入」的纯函数，而不是去造 `ServerCommandSource`。
+
+**审校抽检通过的部分（可放心，附证据）**：`docs/commands.md` 12 命令表 == `CoCommand.java:41-99`；键接受矩阵 == `:114-122`（purge 有 `r:` 无 `p:`；只有 `debug natural`）；动作清单 == `LookupService.java:38-45,52-55`；权限列 == `Permissions.java:16-36/:42/:44-45/:81-89`；`commands.md:98` == `CoCommand.java:440`；「控制台 `/co undo` 无效」== `RollbackManager.java:589-590`；`troubleshooting.md:7` == `coreprotect-fabric-1.21/fabric.mod.json:26-29`；`performance.md` 的 PRAGMA 值/顺序 == `DatabaseManager.java:732-742`；62 条本地链接 0 失效。测试 XML（`build/test-results/test/*.xml`）= 7 suite / 75 tests / 0 failures / 8.147 s，XML 时间 23:28:02 晚于最后一次源码改动 23:25:19。体积数字（24 个平台行、三棵树 jar、`sumCompressed`、空库 167,936 B、devlibs 267,528 B）全部被独立复现，0 mismatch。CI 脚本被 reviewer 用 9 个破坏用例复核，全部 exit 1。
+- reviewer 另外指出：**t3 自己的任务输出没有自证记录**（只有 “Claimed. Inspecting…”），有效性靠 reviewer 的独立实验 + §10.6。我已在 §10.6 补了我自己的 6 次破坏实验，并在 t7 里要求 ci-guardian 把破坏用例矩阵写进报告。
+
+### 10.8 t8 复验（reviewer，只读）与我据此做的两处修正（2026-12-12 23:51）
+
+- t8 判定 **needs_revision**：F1–F10 全部真修好（F1/F2/F3/F4/F5 的算式与数字、F6/F7 的引用、F8 的夹具实跑、F9 的注释、F10 的两处更正都逐条附了证据），致命项只有一条 medium —— **我自己的口径不实**：§10.7 曾称 `test-full.ps1:90`/`:99`/`:103`「断言输出」，实际该脚本的 `$cmds`（`:65-128`）每条只有 `c`（命令）与 `d`（等待毫秒），全文自动判断只有 `:148` 的 `MIXIN_FAILURES` 与 `:149` 的 `CORE_ENABLED`，`:150-151` 只是把前 12 条 ERROR/WARN 打印出来，**没有逐命令断言**。已按 reviewer 建议的 (a) 修掉（改写口径，而不是给脚本加断言），并在同句写明「人工观察、不是自动断言」以及「若要自动化该怎么加（`$r.payload -match 'There is nothing to undo'` + 失败置非零）」。
+- 连带修掉 3 条 low：① `:866` 原来引旗舰树 `:424`，现标注 `coreprotect-fabric-1.21` 树并给 `:116`/`:430`/`:467`/`:591`，同时说明旗舰树同代码在 `:583-584`；② 删掉引错的 `No matching data`（真实文案是 `No matching data found.`，见 `coreprotect-fabric-1.21/src/main/resources/assets/coreprotect/lang/en_us.json:68`）；③ `docs/troubleshooting.md:76` 的「字段声明在 `:253-256`」收紧为 `:254-255`（`:253` 是 `skipped`，`:255` 才是 `unloadedSkips`）。
+- t8 唯一未能外部核实的一项：`docs/performance.md:120` 的「与 GitHub release 资产同字节」—— GitHub API 返回 403（共享出口 IP 限流）、本机无 `gh`。本地 `build/libs` 字节与 §10.4 及发布时的上传记录一致，属可接受的限制。
+- 方法教训（写进下一轮）：**验收口径必须区分「脚本断言」与「每轮人工观察」**，这一条本轮被 reviewer 抓了一次；另外 PS 5.1 的 `Get-Content` 会把 UTF-8 no-BOM 当 ANSI 解码（`docs/performance.md` 真 141 行会显示 105 行且乱码），核对行号一律用 `Select-String` 或 `read` 工具。
+- 复验全程只读：reviewer 未改任何仓库文件、无 git 写操作，夹具建在 `%TEMP%\cp-consistency-t8`。t8 之后仓库里唯一的改动是我上面这两处（`AUDIT-NOTES.md`、`docs/troubleshooting.md`）。

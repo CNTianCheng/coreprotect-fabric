@@ -23,6 +23,39 @@ dependencies {
     // SQLite driver, bundled inside the mod jar (nested jar)
     implementation 'org.xerial:sqlite-jdbc:3.50.2.0'
     include 'org.xerial:sqlite-jdbc:3.50.2.0'
+
+    // Unit tests: JUnit 5 running inside Fabric Loader. Loader is what applies the access
+    // wideners Fabric API ships (vanilla registry code depends on them), so tests can use
+    // registries/ItemStack exactly like the game does - without starting a client or server.
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+    testImplementation sourceSets.main.output
+}
+
+// The tests exercise the mod's own logic, but that logic references Minecraft types (ItemStack,
+// SignBlockEntity, BlockPos, ...). Loom only wires the mapped Minecraft jar into `main`, so the
+// test source set inherits that classpath explicitly instead of hitting `NoClassDefFoundError`.
+sourceSets {
+    test {
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+test {
+    useJUnitPlatform()
+
+    // Tests only touch temp/in-memory SQLite and the vanilla registries: keep them headless and
+    // free of any client/network dependency so `gradle test` runs on CI without a display.
+    systemProperty 'java.awt.headless', 'true'
+    maxHeapSize = '2G'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = false
+    }
 }
 
 processResources {
