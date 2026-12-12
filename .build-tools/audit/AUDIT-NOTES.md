@@ -877,3 +877,16 @@ Java（`src/main/java/net/coreprotect/fabric/`）：
 - t8 唯一未能外部核实的一项：`docs/performance.md:120` 的「与 GitHub release 资产同字节」—— GitHub API 返回 403（共享出口 IP 限流）、本机无 `gh`。本地 `build/libs` 字节与 §10.4 及发布时的上传记录一致，属可接受的限制。
 - 方法教训（写进下一轮）：**验收口径必须区分「脚本断言」与「每轮人工观察」**，这一条本轮被 reviewer 抓了一次；另外 PS 5.1 的 `Get-Content` 会把 UTF-8 no-BOM 当 ANSI 解码（`docs/performance.md` 真 141 行会显示 105 行且乱码），核对行号一律用 `Select-String` 或 `read` 工具。
 - 复验全程只读：reviewer 未改任何仓库文件、无 git 写操作，夹具建在 `%TEMP%\cp-consistency-t8`。t8 之后仓库里唯一的改动是我上面这两处（`AUDIT-NOTES.md`、`docs/troubleshooting.md`）。
+### 10.9 提交与门禁终态（2026-12-13 00:0x）
+
+- 提交 **`47ddc09`**（`Add docs package, unit tests and consistency gates`）：23 个路径、+3989/−2 —— 6 个已跟踪修改（`.build-tools/audit/AUDIT-NOTES.md`、`.github/workflows/build.yml`、`README.md`、`OVERVIEW.md`、`OVERVIEW_EN.md`、`coreprotect-fabric-1.21.11/build.gradle`）+ 17 个新增（`AGENTS.md`、`docs/` 七页、`.build-tools/check-consistency.ps1`、旗舰树 `src/test/**` 八个文件）。**逐路径 `git add`，没有 `git add -A`**，提交信息用 `git commit -F $env:TEMP\commit-docs.txt`。
+- 提交前门禁（全部我自己跑、原样记录）：
+  - `check-consistency.ps1` → **exit 0**、`Consistency OK: 3/3 checks passed.`（A 三树各 23 entries = 23 sources；B 三树 5 文件 139 键、无空值；C 三树 `1.9.4` = `README.md:25/28/30`）。
+  - `check-ascii.ps1` → **exit 0**、`OK: every .ps1 under .build-tools is pure ASCII (60 files).`
+  - 旗舰树 `gradle -p coreprotect-fabric-1.21.11 test --offline --no-daemon --console=plain` → **exit 0**、`BUILD SUCCESSFUL in 8s`；test XML 汇总 = **7 suites / 75 tests / 0 failures / 0 errors / 8.15 s**。
+  - 旗舰树 `gradle -p coreprotect-fabric-1.21.11 build --offline` → **exit 0**、`BUILD SUCCESSFUL in 6s`（`:test UP-TO-DATE`），成品 `coreprotect-fabric-1.21.11-1.9.4.jar` = **14,579,149 B，与发布资产逐字节相同**（加测试依赖没有改变产物，可据此证明「无行为改动」）。
+  - 文档链接自查：`docs/*.md` + `AGENTS.md` + 根 `README/OVERVIEW/OVERVIEW_EN` 共 **64 条本地链接、0 失效**。
+- `git push origin main`：**前两次失败**（`Recv failure: Connection was reset`、`Failed to connect to github.com:443 after 21042 ms`），**第 3 次成功**（第 2 次后等了 45 s）→ `origin/main = 47ddc09`。与 §8.5 记录的「push 偶发超时，等 1-2 分钟重试」一致。
+- CI：`build.yml` 现在有三个 job（`build` 三树矩阵、`scripts-ascii`、`consistency`）。本次推送后的运行结果**本轮未能确认** —— GitHub REST API 从本机出口 IP 返回 `API rate limit exceeded`（403），`.../actions/workflows/build.yml/badge.svg` 抓取超时，机器上无 `gh`。判定依据改为本地等价：三个 job 覆盖的命令我都逐条在本地跑过（三树 `build` 的 1.21.11 已在本次跑到；1.21 与 26.1.2 在 v1.9.4 发布轮全绿且之后无 Java 改动）。
+- 遗留待用户决定（本轮**不改**）：①`§10.4 A5` 的 jar 瘦身（keep6 + `-all-platforms` 包 + native 缺失日志）只出提案未实施；②`O-9.1`（控制台/RCON 回档不写 undo，v1.9.3 固有行为）是否要修。
+- 本轮**未发版、未改 Modrinth**（图标沿用 2026-09 的口径）。
